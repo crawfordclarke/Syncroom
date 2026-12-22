@@ -1,12 +1,12 @@
-package main
+package httpapi
 
 import "net/http"
 
-func routes() *http.ServeMux {
+// Routes builds the HTTP router for Syncroom.
+func Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", health)
 
 	return mux
-
 }

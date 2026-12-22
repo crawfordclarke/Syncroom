@@ -1,6 +1,6 @@
 # Syncroom
 
-A backend learning project about keeping music players in sync. Phase 0 is a runnable Go command. It prints a line and exits. No network listeners, music files or external services yet.
+A backend learning project about keeping music players in sync. The local Go server currently provides a health check.
 
 ## Run locally
 
@@ -9,18 +9,21 @@ From PowerShell open Ubuntu with `wsl -d Ubuntu`. In Ubuntu, if Go is missing, r
 ```bash
 cd /mnt/c/dev/syncroom
 go version
-go run ./cmd/syncroom
 go test -count=1 -v ./...
 go vet ./...
-gofmt -l cmd
+gofmt -l cmd internal
+go run ./cmd/syncroom
 ```
 
-Expect `Syncroom scaffold ready`, a passing Example and no diagnostics from vet or gofmt.
+Leave the server running and open http://127.0.0.1:8080/health or run `curl -i http://127.0.0.1:8080/health` in another terminal. Expect HTTP 200 and `{"status":"ok"}`. Press Ctrl+C to stop.
+
+To use a different port, run `PORT=9090 go run ./cmd/syncroom`. An empty or unset PORT defaults to 8080.
 
 ## Repository guide
 
-- `cmd/syncroom` contains the executable, tests and a router for `GET /health`. The CLI does not start a server yet.
-- Add `internal/room` for room rules and `internal/httpapi` for transport when needed. Reserve `web/` for Phase 3. Add Compose in Phase 4.
+- `cmd/syncroom` starts the server, validates the port and writes JSON logs to stderr.
+- `internal/httpapi` owns the HTTP router and health handler. Each package keeps its tests beside the code they exercise.
+- The unfinished shutdown exercise is opt-in. See [the current exercise](PROGRESS.md#learner-turn) for the test command.
 - [Progress](PROGRESS.md) · [Roadmap](ROADMAP.md) · [Working agreement](AGENTS.md)
 - [Architecture diagrams](docs/architecture.md) · [Decision record](docs/decisions/0001-single-process.md) · [Proposed API](docs/api.md)
 - [Learning](docs/learning.md) · [Interview practice](docs/interview-prep.md) · [Benchmark plan](docs/benchmarks.md)

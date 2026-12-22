@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestStartupMessage(t *testing.T) {
 	got := startupMessage("Cueweave")
@@ -9,10 +12,9 @@ func TestStartupMessage(t *testing.T) {
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-
 }
 
 func Example() {
-	main()
+	fmt.Println(startupMessage("Syncroom"))
 	// Output: Syncroom scaffold ready
 }

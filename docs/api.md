@@ -1,6 +1,6 @@
 # Proposed contracts
 
-No endpoints exist yet. Use JSON over HTTP and JSON text frames on sockets.
+Only GET /health is implemented. The Go router currently returns plain text for 404 and 405 errors. The remaining routes and JSON error format are planned.
 
 | Phase | Request | Success |
 |---|---|---|
