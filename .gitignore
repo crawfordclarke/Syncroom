@@ -1,0 +1,11 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Go builds and test output
+/syncroom
+/syncroom.exe
+/bin/
+*.test
+coverage.out
