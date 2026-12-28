@@ -1,11 +1,11 @@
 package main
 
 import (
+	"context"
 	"log/slog"
-	"net/http"
 	"os"
-
-	"github.com/crawfordclarke/Syncroom/internal/httpapi"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
@@ -16,12 +16,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	server := newServer(addr)
 	logStartup(logger, addr)
-	err = http.ListenAndServe(addr, httpapi.Routes())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err = runServer(ctx, server)
+	stop()
 	if err != nil {
 		logger.Error("HTTP server failed", "addr", addr, "error", err)
 		os.Exit(1)
 	}
+	logger.Info("HTTP server stopped")
 }
 
 func startupMessage(name string) string {

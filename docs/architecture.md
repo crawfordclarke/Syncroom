@@ -1,6 +1,6 @@
 # Proposed architecture
 
-Phase 0 only prints a message. These diagrams show future milestones.
+Phase 1 implements HTTP health checks and room creation and lookup. One mutex protects the router's ID counter and room map. Handlers copy room values and release the lock before writing responses. These diagrams show future milestones.
 
 ## First usable version (through Phase 3)
 

@@ -1,6 +1,6 @@
-# Proposed contracts
+# API contracts
 
-Only GET /health is implemented. The Go router currently returns plain text for 404 and 405 errors. The remaining routes and JSON error format are planned.
+Phase 1 is implemented. Later phases are proposals. Room IDs start at r1 on each fresh router. Names are trimmed. Send one JSON object within 64 KiB. Invalid bodies and blank names return JSON errors with status 400. The router uses plain text for unmatched paths and unsupported methods.
 
 | Phase | Request | Success |
 |---|---|---|

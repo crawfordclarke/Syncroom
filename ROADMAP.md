@@ -3,7 +3,7 @@
 Each gate needs evidence before marking complete. See PROGRESS.md for the current exercise.
 
 - [x] 0 Planning and scaffold. Document boundaries, contracts, risks and targets. Run Go and its smoke test.
-- [ ] 1 REST. Learn net/http, configuration, structured logs and shutdown. Test health, create and fetch with in-memory rooms.
+- [x] 1 REST. Learn net/http, configuration, structured logs and shutdown. Test health, create and fetch with in-memory rooms.
 - [ ] 2 Sockets. Join two tabs, broadcast, bound writes, heartbeat and remove dead peers. Pass concurrent tests with go test -race ./...
 - [ ] 3 Playback MVP. React and TypeScript, local tracks, controls, late joins, clock estimates and measured drift.
 - [ ] 4 Persistence. Compose, MongoDB indexes and conditional writes, command deduplication and history. Test restart and conflicting updates. Compare SQL.

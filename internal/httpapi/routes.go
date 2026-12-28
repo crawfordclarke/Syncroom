@@ -7,6 +7,9 @@ func Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", health)
+	store := &roomStore{rooms: make(map[string]room)}
+	mux.HandleFunc("POST /rooms", store.createRoom)
+	mux.HandleFunc("GET /rooms/{id}", store.getRoom)
 
 	return mux
 }
