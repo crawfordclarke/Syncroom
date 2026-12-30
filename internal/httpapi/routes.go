@@ -10,6 +10,6 @@ func Routes() *http.ServeMux {
 	store := &roomStore{rooms: make(map[string]room)}
 	mux.HandleFunc("POST /rooms", store.createRoom)
 	mux.HandleFunc("GET /rooms/{id}", store.getRoom)
-
+	mux.HandleFunc("GET /rooms/{id}/ws", store.websocket)
 	return mux
 }

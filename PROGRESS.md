@@ -14,4 +14,10 @@ WSL Ubuntu 24.04, Go 1.22.2. Both packages passed go test -count=1 ./..., go vet
 
 Live checks on port 19173 returned 200 for health, 201 for create and 200 for fetch. On SIGINT an unfinished POST completed with 201 before exit 0. On SIGTERM a deliberately stalled POST hit the five-second deadline and the server logged the error and exited 1.
 
-Next is Phase 2. Decide how two tabs join the same room and who owns the connected peers before implementing broadcasts.
+## Phase 2 in progress
+
+GET /rooms/{id}/ws returns 404 for missing rooms. Existing rooms send a room.snapshot with an empty participant list. Each handler reads and logs messages until disconnection.
+
+WSL Ubuntu passed go test -count=1 ./..., go vet ./... and go test -race ./.... A separate loopback test waited ten seconds after the snapshot, then confirmed both messages in the server logs, ping responses and normal closure.
+
+Next, implement hub registration and removal before two-tab broadcasts.
