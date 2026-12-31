@@ -30,23 +30,24 @@ flowchart LR
   C[Browsers] <-->|HTTP and WebSocket| L[Nginx]
   L <--> A[Go A]
   L <--> B[Go B]
-  A <--> M[(MongoDB)]
+  A <--> M[(PostgreSQL)]
   B <--> M
   A <--> R[(Redis Pub/Sub and presence)]
   B <--> R
 ```
 
-Nginx selects a backend per connection. Each backend owns its sockets and fans out locally. A process lock cannot protect a document another process writes. Atomically match room ID and expected version, record a bounded command receipt and advance the version. Check receipts before reporting conflicts on retries. Publish committed state on a room-specific channel. A losing writer returns the current snapshot. Keep host clocks synchronised and measure skew during failover.
+Nginx selects a backend per connection. Each backend owns its sockets and fans out locally. A process lock cannot protect a row another process writes. In one PostgreSQL transaction, update the room only if its ID and expected version match, advance the version, record a command receipt and write any play history. Check receipts before reporting conflicts on retries. Publish committed state on a room-specific channel. A losing writer returns the current snapshot. Keep host clocks synchronised and measure skew during failover.
 
 | Access pattern | Initial authority | Later authority |
 |---|---|---|
-| Fetch by ID, update playback and bounded queue together | Go room map | MongoDB room document keyed by ID, including version and recent command IDs |
+| Fetch by ID, update playback and bounded queue together | Go room map | Versioned PostgreSQL room row and queue entries updated in one transaction |
+| Recognise retried commands | Deferred | PostgreSQL receipts unique by room ID and command ID |
 | Join, leave, list live participants | Local socket registry | Each process owns live sockets, Redis leases approximate global presence until expiry |
-| List recent plays by room and time | Deferred | MongoDB history collection indexed by room ID and descending time |
+| List recent plays by room and time | Deferred | PostgreSQL history table indexed by room ID and descending time |
 | Resolve track and fetch bytes | Local catalogue and files | Licensed provider |
 | Chat and reactions | Transient broadcasts | Best effort unless retention is added |
 | Identity and room access | Trusted guests | Server-verified identity and durable membership records |
 
 Redis delivery is at most once. Ignore old versions, fetch a snapshot on gaps and reconnect, and periodically compare versions even when quiet. A crash after commit but before publish can otherwise hide the last change indefinitely. Reconciliation costs reads and allows temporary staleness. Evaluate a transactional outbox or change stream if every transition must reach downstream consumers. History must be durably recorded independently of Pub/Sub.
 
-During Redis failure mark presence uncertain and reconcile via MongoDB. During database failure reject durable writes and indicate stale state. A backend crash drops sockets. Rejoin through the balancer and load a snapshot. Before persistence a restart loses all rooms.
+During Redis failure mark presence uncertain and reconcile durable room state via PostgreSQL. During database failure reject durable writes and indicate stale state. A backend crash drops sockets. Rejoin through the balancer and load a snapshot. Before persistence a restart loses all rooms.

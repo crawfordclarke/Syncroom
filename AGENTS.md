@@ -22,7 +22,7 @@ For the 11 January 2027 delivery target, use these percentages as rough guides t
 | Room state management | 60% | Decide who owns state and how concurrent commands are ordered. |
 | Playback synchronisation | 60% | Design the clock and drift calculations and check a worked example. |
 | React frontend | 95% | Specify behaviour and UX, including reconnects and late joins. |
-| MongoDB integration | 75% | Design the schema and indexes and predict the outcome of conflicting writes. |
+| PostgreSQL integration | 75% | Design the schema and indexes and predict the outcome of conflicting writes. |
 | Redis Pub/Sub | 70% | Design event propagation and explain what happens when a subscriber misses an event. |
 | Distributed consistency | 50% | Define consistency guarantees and the source of truth. |
 | Failure recovery | 60% | Identify failure scenarios and decide when retries are safe. |
