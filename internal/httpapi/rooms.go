@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -10,8 +11,11 @@ import (
 )
 
 type room struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	hub         *hub   `json:"-"`
+	connections int
+	cancel      context.CancelFunc
 }
 
 type roomStore struct {
@@ -27,6 +31,51 @@ func (s *roomStore) create(name string) room {
 	r := room{ID: "r" + strconv.Itoa(s.nextID), Name: name}
 	s.rooms[r.ID] = r
 	return r
+}
+
+func (s *roomStore) getOrCreateHub(id string) (*hub, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	rm, ok := s.rooms[id]
+	if !ok {
+		return nil, false
+	}
+
+	if rm.hub == nil {
+		rm.hub = newHub()
+		ctx, cancel := context.WithCancel(context.Background())
+		rm.cancel = cancel
+		go rm.hub.run(ctx)
+	}
+
+	rm.connections++
+	s.rooms[id] = rm
+
+	return rm.hub, true
+
+}
+
+func (s *roomStore) releaseHub(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	rm, ok := s.rooms[id]
+
+	if !ok || rm.connections == 0 {
+		return
+	}
+
+	rm.connections--
+
+	if rm.connections == 0 {
+		rm.cancel()
+		rm.hub = nil
+		rm.cancel = nil
+	}
+
+	s.rooms[id] = rm
+
 }
 
 func (s *roomStore) createRoom(w http.ResponseWriter, r *http.Request) {

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func roomRequest(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -64,5 +65,135 @@ func TestConcurrentRooms(t *testing.T) {
 			t.Fatalf("duplicate %q", path)
 		}
 		seen[path] = true
+	}
+
+}
+
+func TestGetOrCreateHubReusesHub(t *testing.T) {
+	// arrange
+
+	store := roomStore{
+		rooms: make(map[string]room),
+	}
+
+	r := store.create("Test Room")
+
+	// act
+
+	hub1, ok1 := store.getOrCreateHub(r.ID)
+	hub2, ok2 := store.getOrCreateHub(r.ID)
+	defer store.releaseHub(r.ID)
+	defer store.releaseHub(r.ID)
+
+	// assert
+
+	if !ok1 || !ok2 {
+		t.Fatal("Expected both hub lookups to succeed")
+	}
+
+	if hub1 == nil || hub2 == nil {
+		t.Fatal("Expected non-nil hubs")
+	}
+
+	if hub1 != hub2 {
+		t.Fatal("Expected both lookups to return the same hub")
+	}
+}
+
+func TestGetOrCreateHubMissingRoom(t *testing.T) {
+	store := roomStore{rooms: make(map[string]room)}
+	if h, ok := store.getOrCreateHub("missing"); ok || h != nil {
+		t.Fatalf("missing room returned (%p, %t), want (nil, false)", h, ok)
+	}
+}
+
+func TestGetOrCreateHubSeparateRooms(t *testing.T) {
+	store := roomStore{rooms: make(map[string]room)}
+	a, b := store.create("Studio"), store.create("Studio")
+	first, okA := store.getOrCreateHub(a.ID)
+	second, okB := store.getOrCreateHub(b.ID)
+	defer store.releaseHub(a.ID)
+	defer store.releaseHub(b.ID)
+	if !okA || !okB || first == nil || second == nil || first == second {
+		t.Fatalf("expected distinct hubs, got %p and %p", first, second)
+	}
+}
+
+func TestGetOrCreateHubConcurrent(t *testing.T) {
+	store := roomStore{rooms: make(map[string]room)}
+	r := store.create("Studio")
+	const n = 32
+	start := make(chan struct{})
+	results := make(chan *hub, n)
+	for range n {
+		go func() {
+			<-start
+			h, ok := store.getOrCreateHub(r.ID)
+			if !ok {
+				t.Error("existing room not found")
+			}
+			results <- h
+		}()
+	}
+	close(start)
+
+	first := <-results
+	if first == nil {
+		t.Error("first lookup returned nil")
+	}
+	for range n - 1 {
+		if got := <-results; got != first {
+			t.Errorf("got hub %p, want %p", got, first)
+		}
+	}
+	if got := store.rooms[r.ID].connections; got != n {
+		t.Errorf("got %d references, want %d", got, n)
+	}
+	for range n {
+		store.releaseHub(r.ID)
+	}
+}
+
+func TestReleaseHubLifecycle(t *testing.T) {
+	store := roomStore{rooms: make(map[string]room)}
+	r := store.create("Studio")
+	store.releaseHub("missing")
+	store.releaseHub(r.ID)
+	h, ok := store.getOrCreateHub(r.ID)
+	if !ok || h == nil {
+		t.Fatal("first acquisition failed")
+	}
+	if other, ok := store.getOrCreateHub(r.ID); !ok || other != h {
+		t.Fatal("second acquisition failed")
+	}
+	store.releaseHub(r.ID)
+	if got := store.rooms[r.ID]; got.connections != 1 || got.hub != h || got.cancel == nil {
+		t.Fatal("first release should keep the shared hub alive")
+	}
+
+	// A registered outbox closes when the hub processes cancellation.
+	c := &client{outbox: make(chan []byte, 1)}
+	select {
+	case h.register <- c:
+	case <-time.After(time.Second):
+		t.Fatal("hub stopped accepting clients too early")
+	}
+	store.releaseHub(r.ID)
+	select {
+	case _, open := <-c.outbox:
+		if open {
+			t.Fatal("expected closed outbox")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("hub did not close its outbox after final release")
+	}
+	store.releaseHub(r.ID)
+	if got, ok := store.rooms[r.ID]; !ok || got.connections != 0 || got.hub != nil || got.cancel != nil {
+		t.Fatal("expected an idle room after final and repeated release")
+	}
+	fresh, ok := store.getOrCreateHub(r.ID)
+	defer store.releaseHub(r.ID)
+	if !ok || fresh == nil || fresh == h {
+		t.Fatal("rejoining should create a fresh hub")
 	}
 }

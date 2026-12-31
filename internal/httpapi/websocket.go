@@ -11,13 +11,15 @@ import (
 )
 
 func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	_, ok := s.rooms[r.PathValue("id")]
-	s.mu.Unlock()
+	id := r.PathValue("id")
+
+	h, ok := s.getOrCreateHub(id)
+
 	if !ok {
 		writeJSON(w, 404, map[string]string{"error": "room_not_found"})
 		return
 	}
+	defer s.releaseHub(id)
 	conn, err := websocket.Accept(w, r, nil)
 
 	if err != nil {
@@ -27,6 +29,7 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 	defer conn.CloseNow()
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
 
 	snapshot := map[string]any{
 		"type":         "room.snapshot",
@@ -34,10 +37,18 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = wsjson.Write(ctx, conn, snapshot)
-	cancel()
 	if err != nil {
 		return
 	}
+
+	c := &client{conn: conn, outbox: make(chan []byte, 32)}
+
+	h.register <- c
+
+	defer func() {
+		h.unregister <- c
+	}()
+
 	for {
 		_, data, err := conn.Read(r.Context())
 
