@@ -20,4 +20,4 @@ GET /rooms/{id}/ws returns 404 for missing rooms. Existing rooms send a room.sna
 
 WSL Ubuntu passed go test -count=1 ./..., go vet ./... and go test -race ./.... A separate loopback test waited ten seconds after the snapshot, then confirmed both messages in the server logs, ping responses and normal closure.
 
-Next, implement hub registration and removal before two-tab broadcasts.
+Hub tests verify one broadcast reaches one or two registered clients. The two-client test passed 50 runs with race detection. With a full client outbox, the hub closes that queue while preserving its buffered message and continues broadcasting to the other client. All three hub tests passed 100 runs with race detection. Next, wire the hub into WebSocket handlers.
