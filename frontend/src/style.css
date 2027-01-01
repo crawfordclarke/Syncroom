@@ -1,0 +1,59 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f6f4eb;
+  color: #142f2c;
+  font: 17px/1.5 system-ui, sans-serif;
+}
+main { width: min(960px, 90%); margin: 0 auto; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #142f2c40;
+  padding: 24px 0;
+}
+strong { font-size: 26px; letter-spacing: -.06em; }
+small { font: 13px monospace; text-transform: uppercase; letter-spacing: .1em; }
+article {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+  align-items: center;
+  margin: 10vh 0;
+}
+.sleeve {
+  background: linear-gradient(145deg, #ef583b 50%, #ffaf55 50%);
+  overflow: hidden;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.record {
+  width: 94%;
+  aspect-ratio: 1;
+  transform: translateX(18%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #142f2c 1.6%, #f6f4eb 1.8% 4%, #ffaf55 4.2% 19%, #ef583b 19.2% 22%, transparent 22.2%),
+    conic-gradient(transparent, #ffffff26, transparent 25%, transparent 50%, #ffffff26, transparent 75%),
+    repeating-radial-gradient(#142f2c 0 3px, #244440 3px 4px);
+}
+form, section { min-width: 0; }
+h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.06; letter-spacing: -.055em; margin: 0; overflow-wrap: anywhere; }
+p { color: #475f58; margin: 16px 0 32px; }
+label { font-size: 15px; font-weight: 650; }
+input, button { width: 100%; font: inherit; border-radius: 9px; padding: 14px 18px; }
+input { background: white; border: 1px solid #879b93; margin: 6px 0 14px; }
+button { color: white; background: #142f2c; cursor: pointer; border: 0; font-weight: 600; }
+button:hover { background: #23554d; }
+button:disabled { opacity: .7; }
+a { display: block; margin-top: 18px; color: inherit; text-align: center; }
+ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; margin: 0 0 28px; }
+li { background: #dce9d9; border-radius: 24px; padding: 6px 16px; }
+[role=alert] { color: #a52c15; }
+@media (max-width: 700px) {
+  article { grid-template-columns: 1fr; margin: 28px 0; gap: 28px; }
+  .sleeve { aspect-ratio: 2.3; }
+  .record { margin-top: -23%; }
+}

@@ -9,3 +9,8 @@
 /bin/
 *.test
 coverage.out
+
+# frontend dependencies and build output
+/frontend/node_modules/
+/frontend/dist/
+/frontend/*.local

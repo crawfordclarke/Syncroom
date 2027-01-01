@@ -1,6 +1,12 @@
 # Current state
 
-Phases 0 through 2 complete. Phase 3 starts with local playback in React and TypeScript. The server defaults to 127.0.0.1:8080. Each router owns an in-memory room store that resets on restart.
+Phases 0 through 2 complete. Phase 3 is in progress. The server defaults to 127.0.0.1:8080. Each router owns an in-memory room store that resets on restart.
+
+## Phase 3 in progress
+
+The React and TypeScript client runs via Vite in `frontend/`. The production build passed. Two headless Chrome tabs used the local development server to create and join a room by URL. Both showed p1 and p2. Leaving from the second tab returned the first to p1. A missing room displayed an error. Reconnection currently requires a reload.
+
+Next, serve a licensed local track with byte ranges and test playback and seeking in one browser. Shared playback state, clock estimation, late joins and drift measurements remain open.
 
 Verified in WSL Ubuntu 26.04 with Go 1.26.8. In-memory router tests verify GET /health (200, application/json, status ok), POST /health (405) and GET /unknown (404).
 
