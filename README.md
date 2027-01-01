@@ -1,6 +1,6 @@
 # Syncroom
 
-Syncroom is a local listening-room project. The React client creates rooms, opens room links and displays live participants from the Go WebSocket server. Audio playback is the next milestone.
+Syncroom is a local listening-room project. The Go server supports room creation, WebSocket messages and live presence. The React client currently displays a static lobby.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ Ctrl+C allows active requests up to five seconds to finish. Restarting clears al
 
 ## Run the React client
 
-Keep the Go server running on port 8080. In another Ubuntu terminal run
+The static lobby runs independently. In an Ubuntu terminal run
 
 ```bash
 cd /mnt/c/dev/syncroom/frontend
@@ -37,9 +37,9 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173, create a room and open its link in another tab on the same machine. Both tabs should show two participants. Leave from one tab and check the other drops to one. Stop each server with Ctrl+C. After initial setup, repeat `npm ci` only when dependencies change.
+Open http://127.0.0.1:5173 and try the room name input. The create button is disabled while the form is being built. Stop Vite with Ctrl+C. After initial setup, repeat `npm ci` only when dependencies change.
 
-Vite proxies HTTP and WebSocket traffic under `/rooms` to Go during development. The browser route `/room/r1` opens a room by ID. A server restart clears rooms and can reuse IDs. Reload to reconnect after a disconnect.
+Vite is configured to proxy HTTP and WebSocket traffic under `/rooms` to Go on port 8080 during development.
 
 Run `npm run build` in `frontend/` to type-check and build into `dist/`. Serving the build separately requires routing room page requests to the app and forwarding the API and socket paths to Go.
 

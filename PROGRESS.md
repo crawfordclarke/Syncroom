@@ -4,9 +4,11 @@ Phases 0 through 2 complete. Phase 3 is in progress. The server defaults to 127.
 
 ## Phase 3 in progress
 
-The React and TypeScript client runs via Vite in `frontend/`. The production build passed. Two headless Chrome tabs used the local development server to create and join a room by URL. Both showed p1 and p2. Leaving from the second tab returned the first to p1. A missing room displayed an error. Reconnection currently requires a reload.
+The React and TypeScript client in `frontend/` is a static lobby. Vite, strict TypeScript, CSS and the development proxy remain configured. Commit `52a4ce9` preserves the previous working two-tab demo as a reference.
 
-Next, serve a licensed local track with byte ranges and test playback and seeking in one browser. Shared playback state, clock estimation, late joins and drift measurements remain open.
+Next, let the learner control the room name input with React state and reject blank names. Then add typed room creation, loading and error handling, joining by URL, WebSocket presence and cleanup. Follow with licensed local audio, playback controls, clock estimation, late joins and drift measurements.
+
+## Initial server verification
 
 Verified in WSL Ubuntu 26.04 with Go 1.26.8. In-memory router tests verify GET /health (200, application/json, status ok), POST /health (405) and GET /unknown (404).
 
