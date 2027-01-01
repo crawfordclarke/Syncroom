@@ -43,16 +43,42 @@ func TestRoomWebSocket(t *testing.T) {
 	if snapshot.Type != "room.snapshot" || snapshot.Participants == nil || len(snapshot.Participants) != 0 {
 		t.Fatalf("unexpected snapshot: %#v", snapshot)
 	}
-	c.CloseRead(ctx)
+	// Confirm the first client is registered before the second one sends.
+	if err := c.Write(ctx, websocket.MessageText, []byte("ready")); err != nil {
+		t.Fatal(err)
+	}
+	expectText(t, ctx, c, "ready")
+	peer, _, err := websocket.Dial(ctx, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.CloseNow()
+	if err := wsjson.Read(ctx, peer, &snapshot); err != nil {
+		t.Fatal(err)
+	}
 	for _, text := range []string{"hello", "still connected"} {
-		if err := c.Write(ctx, websocket.MessageText, []byte(text)); err != nil {
+		if err := peer.Write(ctx, websocket.MessageText, []byte(text)); err != nil {
 			t.Fatal(err)
 		}
-		if err := c.Ping(ctx); err != nil {
-			t.Fatal(err)
-		}
+		expectText(t, ctx, peer, text)
+		expectText(t, ctx, c, text)
+	}
+	c.CloseRead(ctx)
+	if err := c.Ping(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if err := c.Close(websocket.StatusNormalClosure, ""); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func expectText(t *testing.T, ctx context.Context, c *websocket.Conn, want string) {
+	t.Helper()
+	kind, data, err := c.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kind != websocket.MessageText || string(data) != want {
+		t.Fatalf("got frame %v %q, want text %q", kind, data, want)
 	}
 }

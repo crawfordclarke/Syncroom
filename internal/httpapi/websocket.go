@@ -2,12 +2,10 @@ package httpapi
 
 import (
 	"context"
-	"log/slog"
-	"net/http"
-	"time"
-
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+	"net/http"
+	"time"
 )
 
 func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
@@ -28,7 +26,10 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 
 	defer conn.CloseNow()
 
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	connCtx, connCancel := context.WithCancel(r.Context())
+	defer connCancel()
+
+	ctx, cancel := context.WithTimeout(connCtx, 5*time.Second)
 	defer cancel()
 
 	snapshot := map[string]any{
@@ -49,14 +50,23 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 		h.unregister <- c
 	}()
 
+	go func() {
+		defer connCancel()
+		c.writeLoop(connCtx)
+	}()
+
 	for {
-		_, data, err := conn.Read(r.Context())
+		_, data, err := conn.Read(connCtx)
 
 		if err != nil {
 			return
 		}
-
-		slog.Info("Message received", "message", string(data))
+		select {
+		case h.broadcast <- data:
+			// continue read
+		case <-connCtx.Done():
+			return
+		}
 	}
 
 }

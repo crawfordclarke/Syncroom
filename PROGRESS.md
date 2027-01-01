@@ -22,4 +22,6 @@ WSL Ubuntu passed go test -count=1 ./..., go vet ./... and go test -race ./.... 
 
 Hub tests verify one broadcast reaches one or two registered clients. The two-client test passed 50 runs with race detection. With a full client outbox, the hub closes that queue while preserving its buffered message and continues broadcasting to the other client. All three hub tests passed 100 runs with race detection. Next, wire the hub into WebSocket handlers.
 
-The store starts a hub on first acquisition and cancels it on final release. Tests cover missing rooms, separate rooms, 32 concurrent callers, cleanup and rejoining. WebSocket handlers register after sending the snapshot and unregister before releasing the hub. The full suite, race detector and go vet passed in WSL Ubuntu. Next, add a writer per client and forward incoming messages to the hub. Live two-tab delivery remains unverified.
+The store starts a hub on first acquisition and cancels it on final release. Tests cover missing rooms, separate rooms, 32 concurrent callers, cleanup and rejoining. WebSocket handlers register after sending the snapshot and unregister before releasing the hub.
+
+Each client has a 32-message outbox and a writer with a five-second timeout per write. Two headless Chrome tabs joined r1, received empty participant snapshots and both saw raw text sent by each tab in order. After B called close(), A sent and received another message. The full suite, race detector and go vet passed in WSL Ubuntu. Structured messages, live presence, heartbeat and dead-peer verification remain open.

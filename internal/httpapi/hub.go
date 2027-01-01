@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"github.com/coder/websocket"
+	"time"
 )
 
 type client struct {
@@ -61,4 +62,16 @@ func (h *hub) removeClient(c *client) {
 		close(c.outbox)
 	}
 
+}
+
+func (c *client) writeLoop(ctx context.Context) {
+	for message := range c.outbox {
+		writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := c.conn.Write(writeCtx, websocket.MessageText, message)
+		cancel()
+		if err != nil {
+			return
+		}
+
+	}
 }
