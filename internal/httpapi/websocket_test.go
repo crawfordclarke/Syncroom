@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
+// check snapshots, message filtering and delivery to both clients
 func TestRoomWebSocket(t *testing.T) {
 	h := Routes()
 	server := httptest.NewServer(h)
@@ -40,14 +43,14 @@ func TestRoomWebSocket(t *testing.T) {
 	if err := wsjson.Read(ctx, c, &snapshot); err != nil {
 		t.Fatal(err)
 	}
-	if snapshot.Type != "room.snapshot" || snapshot.Participants == nil || len(snapshot.Participants) != 0 {
+	if snapshot.Type != "room.snapshot" || !slices.Equal(snapshot.Participants, []string{"p1"}) {
 		t.Fatalf("unexpected snapshot: %#v", snapshot)
 	}
-	// Confirm the first client is registered before the second one sends.
-	if err := c.Write(ctx, websocket.MessageText, []byte("ready")); err != nil {
+	// confirm the first client is registered before the second one sends
+	if err := wsjson.Write(ctx, c, map[string]string{"type": "message.send", "text": "ready"}); err != nil {
 		t.Fatal(err)
 	}
-	expectText(t, ctx, c, "ready")
+	expectMessage(t, ctx, c, "ready")
 	peer, _, err := websocket.Dial(ctx, url, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -56,12 +59,26 @@ func TestRoomWebSocket(t *testing.T) {
 	if err := wsjson.Read(ctx, peer, &snapshot); err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"hello", "still connected"} {
-		if err := peer.Write(ctx, websocket.MessageText, []byte(text)); err != nil {
+	if snapshot.Type != "room.snapshot" || !slices.Equal(snapshot.Participants, []string{"p1", "p2"}) {
+		t.Fatalf("unexpected second snapshot: %#v", snapshot)
+	}
+	for _, raw := range []string{
+		`{"type":"message.send","text":"hello","extra":"discard"}`,
+		`{"type":`,
+		`{"type":"message.received","text":"spoof"}`,
+		`{"type":"unknown","text":"ignore"}`,
+		`{"type":"message.send"}`,
+		`{"type":"message.send","text":""}`,
+		`{"type":"message.send","text":"still connected"}`,
+	} {
+		if err := peer.Write(ctx, websocket.MessageText, []byte(raw)); err != nil {
 			t.Fatal(err)
 		}
-		expectText(t, ctx, peer, text)
-		expectText(t, ctx, c, text)
+	}
+	// any forwarded invalid frame would arrive before the final valid event
+	for _, text := range []string{"hello", "still connected"} {
+		expectMessage(t, ctx, peer, text)
+		expectMessage(t, ctx, c, text)
 	}
 	c.CloseRead(ctx)
 	if err := c.Ping(ctx); err != nil {
@@ -72,13 +89,16 @@ func TestRoomWebSocket(t *testing.T) {
 	}
 }
 
-func expectText(t *testing.T, ctx context.Context, c *websocket.Conn, want string) {
+// verify the next text frame contains only the expected event fields
+func expectMessage(t *testing.T, ctx context.Context, c *websocket.Conn, want string) {
 	t.Helper()
 	kind, data, err := c.Read(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if kind != websocket.MessageText || string(data) != want {
-		t.Fatalf("got frame %v %q, want text %q", kind, data, want)
+	var event map[string]string
+	if kind != websocket.MessageText || json.Unmarshal(data, &event) != nil ||
+		len(event) != 2 || event["type"] != "message.received" || event["text"] != want {
+		t.Fatalf("got frame %v %q, want message.received with text %q", kind, data, want)
 	}
 }

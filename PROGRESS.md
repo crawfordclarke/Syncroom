@@ -24,4 +24,8 @@ Hub tests verify one broadcast reaches one or two registered clients. The two-cl
 
 The store starts a hub on first acquisition and cancels it on final release. Tests cover missing rooms, separate rooms, 32 concurrent callers, cleanup and rejoining. WebSocket handlers register after sending the snapshot and unregister before releasing the hub.
 
-Each client has a 32-message outbox and a writer with a five-second timeout per write. Two headless Chrome tabs joined r1, received empty participant snapshots and both saw raw text sent by each tab in order. After B called close(), A sent and received another message. The full suite, race detector and go vet passed in WSL Ubuntu. Structured messages, live presence, heartbeat and dead-peer verification remain open.
+Each client has a 32-message outbox and a writer with a five-second timeout per write. Before structured messages, two headless Chrome tabs joined r1 and both saw raw text sent by each tab in order.
+
+Clients now send `{"type":"message.send","text":"hello"}`. The server broadcasts `message.received` to both clients and drops extra fields. Malformed JSON, unknown types, forged events and missing or empty text are ignored without disconnecting the sender. The two-client WebSocket test passed 25 runs with race detection.
+
+The hub assigns participant IDs and queues a sorted snapshot including the joining client. Tests verify both snapshots and the presence helper's exclusion behaviour. The full suite, race detector and go vet passed in WSL Ubuntu. Next, send presence updates on joins, departures and slow-client evictions. Heartbeats and dead-peer verification remain open.

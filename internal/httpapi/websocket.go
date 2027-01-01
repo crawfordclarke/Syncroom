@@ -2,12 +2,12 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 	"net/http"
-	"time"
 )
 
+// register a socket and forward validated messages to its room
 func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
@@ -29,18 +29,6 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 	connCtx, connCancel := context.WithCancel(r.Context())
 	defer connCancel()
 
-	ctx, cancel := context.WithTimeout(connCtx, 5*time.Second)
-	defer cancel()
-
-	snapshot := map[string]any{
-		"type":         "room.snapshot",
-		"participants": []string{},
-	}
-
-	err = wsjson.Write(ctx, conn, snapshot)
-	if err != nil {
-		return
-	}
 
 	c := &client{conn: conn, outbox: make(chan []byte, 32)}
 
@@ -51,6 +39,7 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	go func() {
+		// wake the reader if the writer exits first
 		defer connCancel()
 		c.writeLoop(connCtx)
 	}()
@@ -61,9 +50,27 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return
 		}
+
+		var event messageEvent
+		err = json.Unmarshal(data, &event)
+
+		if err != nil {
+			continue
+		}
+
+		if event.Type != "message.send" || event.Text == "" {
+			continue
+		}
+
+		event.Type = "message.received"
+
+		payload, err := json.Marshal(event)
+		if err != nil {
+			continue
+		}
+
 		select {
-		case h.broadcast <- data:
-			// continue read
+		case h.broadcast <- payload:
 		case <-connCtx.Done():
 			return
 		}

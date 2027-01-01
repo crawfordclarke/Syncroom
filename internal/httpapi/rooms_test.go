@@ -9,12 +9,14 @@ import (
 	"time"
 )
 
+// exercise a room endpoint without a network listener
 func roomRequest(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))
 	return w
 }
 
+// check creation, lookup and isolation between routers
 func TestRoomLifecycle(t *testing.T) {
 	h := Routes()
 	w := roomRequest(h, "POST", "/rooms", `{"name":" Studio "}`)
@@ -35,6 +37,7 @@ func TestRoomLifecycle(t *testing.T) {
 	}
 }
 
+// reject malformed requests and blank room names
 func TestInvalidRoom(t *testing.T) {
 	for _, body := range []string{"", "{", "{}", `{"name":42}`, `{"name":"  "}`, `{"name":"ok"} {}`} {
 		w := roomRequest(Routes(), "POST", "/rooms", body)
@@ -44,6 +47,7 @@ func TestInvalidRoom(t *testing.T) {
 	}
 }
 
+// check that concurrent requests get distinct room ids
 func TestConcurrentRooms(t *testing.T) {
 	h := Routes()
 	const n = 32
@@ -69,6 +73,7 @@ func TestConcurrentRooms(t *testing.T) {
 
 }
 
+// reuse the same hub across repeated acquisitions
 func TestGetOrCreateHubReusesHub(t *testing.T) {
 	// arrange
 
@@ -100,6 +105,7 @@ func TestGetOrCreateHubReusesHub(t *testing.T) {
 	}
 }
 
+// avoid creating a hub for a missing room
 func TestGetOrCreateHubMissingRoom(t *testing.T) {
 	store := roomStore{rooms: make(map[string]room)}
 	if h, ok := store.getOrCreateHub("missing"); ok || h != nil {
@@ -107,6 +113,7 @@ func TestGetOrCreateHubMissingRoom(t *testing.T) {
 	}
 }
 
+// keep rooms with identical names independent
 func TestGetOrCreateHubSeparateRooms(t *testing.T) {
 	store := roomStore{rooms: make(map[string]room)}
 	a, b := store.create("Studio"), store.create("Studio")
@@ -119,6 +126,7 @@ func TestGetOrCreateHubSeparateRooms(t *testing.T) {
 	}
 }
 
+// check that concurrent callers share one hub
 func TestGetOrCreateHubConcurrent(t *testing.T) {
 	store := roomStore{rooms: make(map[string]room)}
 	r := store.create("Studio")
@@ -154,6 +162,7 @@ func TestGetOrCreateHubConcurrent(t *testing.T) {
 	}
 }
 
+// verify final cleanup and fresh hub creation on rejoin
 func TestReleaseHubLifecycle(t *testing.T) {
 	store := roomStore{rooms: make(map[string]room)}
 	r := store.create("Studio")
@@ -171,13 +180,14 @@ func TestReleaseHubLifecycle(t *testing.T) {
 		t.Fatal("first release should keep the shared hub alive")
 	}
 
-	// A registered outbox closes when the hub processes cancellation.
+	// a registered outbox closes when the hub processes cancellation
 	c := &client{outbox: make(chan []byte, 1)}
 	select {
 	case h.register <- c:
 	case <-time.After(time.Second):
 		t.Fatal("hub stopped accepting clients too early")
 	}
+	expectSnapshot(t, c, "p1")
 	store.releaseHub(r.ID)
 	select {
 	case _, open := <-c.outbox:
