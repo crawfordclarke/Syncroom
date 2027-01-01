@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// check the greeting for a given name
 func TestStartupMessage(t *testing.T) {
 	got := startupMessage("Cueweave")
 	want := "Cueweave scaffold ready"
@@ -14,6 +15,7 @@ func TestStartupMessage(t *testing.T) {
 	}
 }
 
+// show the greeting without starting a server
 func Example() {
 	fmt.Println(startupMessage("Syncroom"))
 	// Output: Syncroom scaffold ready

@@ -8,6 +8,7 @@ import (
 	"syscall"
 )
 
+// start the server and handle shutdown signals
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	addr, err := serverAddr()
@@ -28,6 +29,7 @@ func main() {
 	logger.Info("HTTP server stopped")
 }
 
+// build the scaffold greeting
 func startupMessage(name string) string {
 	return name + " scaffold ready"
 }

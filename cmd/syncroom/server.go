@@ -8,6 +8,7 @@ import (
 	"github.com/crawfordclarke/Syncroom/internal/httpapi"
 )
 
+// build a server with its own room store
 func newServer(addr string) *http.Server {
 	return &http.Server{
 		Addr:    addr,
@@ -15,6 +16,7 @@ func newServer(addr string) *http.Server {
 	}
 }
 
+// run the listener and report its result through a buffered channel
 func startServer(server *http.Server) <-chan error {
 	result := make(chan error, 1)
 
@@ -25,12 +27,13 @@ func startServer(server *http.Server) <-chan error {
 	return result
 }
 
+// drain active requests when shutdown is requested
 func runServer(ctx context.Context, server *http.Server) error {
 	result := startServer(server)
 	if err := waitForStop(ctx, result); err != nil {
 		return err
 	}
-	// The signal context is already cancelled. Give active requests their own deadline.
+	// give active requests a fresh deadline after signal cancellation
 	drain, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(drain); err != nil {
@@ -43,6 +46,7 @@ func runServer(ctx context.Context, server *http.Server) error {
 	return nil
 }
 
+// wait for cancellation or a listener error
 func waitForStop(ctx context.Context, result <-chan error) error {
 
 	select {

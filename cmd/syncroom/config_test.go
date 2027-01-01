@@ -2,6 +2,7 @@ package main
 
 import "testing"
 
+// check the default address when no port is set
 func TestServerAddrDefault(t *testing.T) {
 	t.Setenv("PORT", "")
 
@@ -15,6 +16,7 @@ func TestServerAddrDefault(t *testing.T) {
 	}
 }
 
+// check that a valid custom port is used
 func TestServerAddrCustomPort(t *testing.T) {
 	t.Setenv("PORT", "9090")
 
@@ -28,6 +30,7 @@ func TestServerAddrCustomPort(t *testing.T) {
 	}
 }
 
+// reject malformed and out-of-range ports
 func TestServerAddrInvalidPort(t *testing.T) {
 	for _, port := range []string{"banana", "-1", "0", "65536"} {
 		t.Setenv("PORT", port)
@@ -38,6 +41,7 @@ func TestServerAddrInvalidPort(t *testing.T) {
 	}
 }
 
+// accept both ends of the valid port range
 func TestServerAddrPortLimits(t *testing.T) {
 	for _, port := range []string{"1", "65535"} {
 		t.Setenv("PORT", port)

@@ -6,6 +6,7 @@ import (
 	"strconv"
 )
 
+// validate the configured port and bind only to loopback
 func serverAddr() (string, error) {
 	port := os.Getenv("PORT")
 

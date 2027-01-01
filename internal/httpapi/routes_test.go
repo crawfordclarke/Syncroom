@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// reject writes to the health endpoint
 func TestHealthRejectsPost(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/health", nil)
 	rec := httptest.NewRecorder()
@@ -17,6 +18,7 @@ func TestHealthRejectsPost(t *testing.T) {
 	}
 }
 
+// return a missing route response for unknown paths
 func TestUnknownPath(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/unknown", nil)
 	rec := httptest.NewRecorder()

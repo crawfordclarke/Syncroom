@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// check the structured startup log
 func TestLogStartup(t *testing.T) {
 	var output bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&output, nil))

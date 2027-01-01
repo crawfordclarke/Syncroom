@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// propagate errors from the listener
 func TestWaitForStopReturnsServerError(t *testing.T) {
 	result := make(chan error, 1)
 	want := errors.New("address already in use")
@@ -19,6 +20,7 @@ func TestWaitForStopReturnsServerError(t *testing.T) {
 	}
 }
 
+// allow graceful shutdown after cancellation
 func TestWaitForStopOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -28,6 +30,7 @@ func TestWaitForStopOnCancel(t *testing.T) {
 	}
 }
 
+// check that closing the server unblocks the listener
 func TestStartServerReportsClosure(t *testing.T) {
 	server := newServer("127.0.0.1:0")
 	if err := server.Close(); err != nil {
@@ -45,6 +48,7 @@ func TestStartServerReportsClosure(t *testing.T) {
 	}
 }
 
+// check the server address and handler
 func TestNewServer(t *testing.T) {
 	const addr = "127.0.0.1:9090"
 	server := newServer(addr)

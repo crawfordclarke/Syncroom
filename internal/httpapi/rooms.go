@@ -24,6 +24,7 @@ type roomStore struct {
 	rooms  map[string]room
 }
 
+// assign a room id and store the room under the same lock
 func (s *roomStore) create(name string) room {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -33,6 +34,7 @@ func (s *roomStore) create(name string) room {
 	return r
 }
 
+// keep the shared hub alive while this handler joins
 func (s *roomStore) getOrCreateHub(id string) (*hub, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -56,6 +58,7 @@ func (s *roomStore) getOrCreateHub(id string) (*hub, bool) {
 
 }
 
+// cancel the hub when its last handler releases it
 func (s *roomStore) releaseHub(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,6 +81,7 @@ func (s *roomStore) releaseHub(id string) {
 
 }
 
+// validate the room name and return the new room location
 func (s *roomStore) createRoom(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Name string `json:"name"`
@@ -97,6 +101,7 @@ func (s *roomStore) createRoom(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 201, created)
 }
 
+// look up the room before writing the response
 func (s *roomStore) getRoom(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	found, ok := s.rooms[r.PathValue("id")]
@@ -108,6 +113,7 @@ func (s *roomStore) getRoom(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, found)
 }
 
+// send a json response with the requested status
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

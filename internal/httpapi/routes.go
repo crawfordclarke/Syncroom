@@ -2,7 +2,7 @@ package httpapi
 
 import "net/http"
 
-// Routes builds the HTTP router for Syncroom.
+// build the router with an isolated in-memory room store
 func Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 

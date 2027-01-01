@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// check the health response and content type
 func TestHealth(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
