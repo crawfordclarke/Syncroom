@@ -53,19 +53,31 @@ func (h *hub) run(ctx context.Context) {
 				continue
 			}
 			c.outbox <- payload
+			h.broadcastPresence(c)
 
 		case c := <-h.unregister:
-			h.removeClient(c)
+			if h.clients[c] {
+				h.removeClient(c)
+				h.broadcastPresence(nil)
+			}
 
 		case message := <-h.broadcast:
+			removed := false
 			for c := range h.clients {
 				select {
 				case c.outbox <- message:
 				default:
 					// a full queue must not stall the whole room
 					h.removeClient(c)
+					removed = true
 				}
 			}
+
+			// notify remaining clients after all removals
+			if removed {
+				h.broadcastPresence(nil)
+			}
+
 		case <-ctx.Done():
 			for c := range h.clients {
 				h.removeClient(c)
@@ -86,17 +98,36 @@ func (h *hub) removeClient(c *client) {
 
 }
 
-// give each queued message its own write deadline
+// bound each write and disconnect peers that miss a pong
 func (c *client) writeLoop(ctx context.Context) {
-	for message := range c.outbox {
-		writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := c.conn.Write(writeCtx, websocket.MessageText, message)
-		// release the timer before waiting for another message
-		cancel()
-		if err != nil {
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case message, ok := <-c.outbox:
+			if !ok {
+				return
+			}
+			writeCtx, cancelWrite := context.WithTimeout(ctx, 5*time.Second)
+			err := c.conn.Write(writeCtx, websocket.MessageText, message)
+			// release the timer before waiting for another message
+			cancelWrite()
+			if err != nil {
+				return
+			}
+
+		case <-ticker.C:
+			pingCtx, cancelPing := context.WithTimeout(ctx, 5*time.Second)
+			err := c.conn.Ping(pingCtx)
+			cancelPing()
+			if err != nil {
+				return
+			}
+
+		case <-ctx.Done():
 			return
 		}
-
 	}
 }
 
@@ -123,24 +154,35 @@ func (h *hub) presencePayload(eventType string) ([]byte, error) {
 	return json.Marshal(presence)
 }
 
+// refresh the participant list after each round of evictions
 func (h *hub) broadcastPresence(exclude *client) {
-	payload, err := h.presencePayload("presence.changed")
+	for {
+		removed := false
+		payload, err := h.presencePayload("presence.changed")
 
-	if err != nil {
-		return
-	}
-
-	for c := range h.clients {
-		if c == exclude {
-			continue
+		if err != nil {
+			return
 		}
 
-		select {
-		case c.outbox <- payload:
-		default:
-			h.removeClient(c)
+		for c := range h.clients {
+			if c == exclude {
+				continue
+			}
+
+			select {
+			case c.outbox <- payload:
+			default:
+				h.removeClient(c)
+				removed = true
+			}
+
 		}
 
+		if !removed {
+			return
+		}
+
+		exclude = nil
 	}
 
 }

@@ -8,6 +8,24 @@ import (
 	"time"
 )
 
+// a second eviction must reach the client skipped on the first pass
+func TestCascadingPresenceRemovals(t *testing.T) {
+	h := newHub()
+	a := &client{ID: "p1", outbox: make(chan []byte, 2)}
+	b := &client{ID: "p2", outbox: make(chan []byte, 1)}
+	c := &client{ID: "p3", outbox: make(chan []byte, 1)}
+	h.clients[a], h.clients[b], h.clients[c] = true, true, true
+	c.outbox <- []byte("full")
+
+	// the first pass fills b's queue and removes c, the next removes b
+	h.broadcastPresence(a)
+	expectRoster(t, a, "presence.changed", "p1", "p2")
+	expectRoster(t, a, "presence.changed", "p1")
+	if len(h.clients) != 1 || !h.clients[a] {
+		t.Fatal("expected only p1 to remain")
+	}
+}
+
 // skip the joining client and notify everyone on a later update
 func TestBroadcastPresence(t *testing.T) {
 	h := newHub()
@@ -115,14 +133,20 @@ func TestHubParticipantIDs(t *testing.T) {
 // check the first queued event before testing later broadcasts
 func expectSnapshot(t *testing.T, c *client, ids ...string) {
 	t.Helper()
+	expectRoster(t, c, "room.snapshot", ids...)
+}
+
+// check the event type and the complete participant list
+func expectRoster(t *testing.T, c *client, kind string, ids ...string) {
+	t.Helper()
 	select {
 	case data := <-c.outbox:
 		var event presenceEvent
-		if json.Unmarshal(data, &event) != nil || event.Type != "room.snapshot" || !slices.Equal(event.Participants, ids) {
-			t.Fatalf("got %s, want snapshot for %v", data, ids)
+		if json.Unmarshal(data, &event) != nil || event.Type != kind || !slices.Equal(event.Participants, ids) {
+			t.Fatalf("got %s, want %s for %v", data, kind, ids)
 		}
 	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for snapshot")
+		t.Fatalf("timed out waiting for %s", kind)
 	}
 }
 
@@ -185,6 +209,7 @@ func TestHubBroadcastMultipleClients(t *testing.T) {
 	expectSnapshot(t, alice, "p1")
 	h.register <- bob
 	expectSnapshot(t, bob, "p1", "p2")
+	expectRoster(t, alice, "presence.changed", "p1", "p2")
 
 	h.broadcast <- []byte("Hi alice!")
 
@@ -209,7 +234,7 @@ func TestHubRemovesSlowClient(t *testing.T) {
 	defer cancel()
 	go h.run(ctx)
 
-	alice := &client{outbox: make(chan []byte, 1)}
+	alice := &client{outbox: make(chan []byte, 2)}
 	bob := &client{outbox: make(chan []byte, 1)}
 
 	for _, c := range []*client{alice, bob} {
@@ -222,6 +247,7 @@ func TestHubRemovesSlowClient(t *testing.T) {
 
 	expectSnapshot(t, alice, "p1")
 	expectSnapshot(t, bob, "p1", "p2")
+	expectRoster(t, alice, "presence.changed", "p1", "p2")
 	bob.outbox <- []byte("Old message")
 
 	// the hub must finish the first broadcast before accepting the second
@@ -239,6 +265,9 @@ func TestHubRemovesSlowClient(t *testing.T) {
 			}
 		case <-ctx.Done():
 			t.Fatal("timed out waiting for Alice")
+		}
+		if text == "Hello" {
+			expectRoster(t, alice, "presence.changed", "p1")
 		}
 	}
 

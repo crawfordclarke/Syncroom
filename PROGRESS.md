@@ -1,6 +1,6 @@
 # Current state
 
-Phases 0 and 1 complete. The server defaults to 127.0.0.1:8080. Each router owns an in-memory room store that resets on restart.
+Phases 0 through 2 complete. Phase 3 starts with local playback in React and TypeScript. The server defaults to 127.0.0.1:8080. Each router owns an in-memory room store that resets on restart.
 
 Verified in WSL Ubuntu 26.04 with Go 1.26.8. In-memory router tests verify GET /health (200, application/json, status ok), POST /health (405) and GET /unknown (404).
 
@@ -14,9 +14,9 @@ WSL Ubuntu 24.04, Go 1.22.2. Both packages passed go test -count=1 ./..., go vet
 
 Live checks on port 19173 returned 200 for health, 201 for create and 200 for fetch. On SIGINT an unfinished POST completed with 201 before exit 0. On SIGTERM a deliberately stalled POST hit the five-second deadline and the server logged the error and exited 1.
 
-## Phase 2 in progress
+## Phase 2 verification
 
-GET /rooms/{id}/ws returns 404 for missing rooms. Existing rooms send a room.snapshot with an empty participant list. Each handler reads and logs messages until disconnection.
+GET /rooms/{id}/ws returns 404 for missing rooms. The initial prototype sent an empty participant list and logged incoming messages.
 
 WSL Ubuntu passed go test -count=1 ./..., go vet ./... and go test -race ./.... A separate loopback test waited ten seconds after the snapshot, then confirmed both messages in the server logs, ping responses and normal closure.
 
@@ -28,4 +28,8 @@ Each client has a 32-message outbox and a writer with a five-second timeout per 
 
 Clients now send `{"type":"message.send","text":"hello"}`. The server broadcasts `message.received` to both clients and drops extra fields. Malformed JSON, unknown types, forged events and missing or empty text are ignored without disconnecting the sender. The two-client WebSocket test passed 25 runs with race detection.
 
-The hub assigns participant IDs and queues a sorted snapshot including the joining client. Tests verify both snapshots and the presence helper's exclusion behaviour. The full suite, race detector and go vet passed in WSL Ubuntu. Next, send presence updates on joins, departures and slow-client evictions. Heartbeats and dead-peer verification remain open.
+The hub assigns participant IDs and queues a sorted snapshot including the joining client. Tests cover presence updates on joins, departures and cascading slow-client evictions.
+
+The writer pings every 15 seconds with a five-second timeout. A loopback client deliberately withheld its pong. The other client received the updated participant list and continued exchanging messages. WSL Ubuntu passed `go test -count=1 ./...`, `go vet -tags integration ./...` and `go test -race -tags integration -count=1 ./...`. The integration tag enables the real-time heartbeat test.
+
+Two headless Chrome tabs joined the same room. The first saw p1, the second saw p1 and p2, and the first received the join update. Malformed JSON and a forged event were ignored. Both received the valid message and a reply after 21 seconds idle. When the second socket closed, the first received a p1-only presence update and successfully sent and received another message. This local check did not measure load or playback drift.

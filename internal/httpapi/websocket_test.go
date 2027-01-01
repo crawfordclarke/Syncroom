@@ -62,6 +62,7 @@ func TestRoomWebSocket(t *testing.T) {
 	if snapshot.Type != "room.snapshot" || !slices.Equal(snapshot.Participants, []string{"p1", "p2"}) {
 		t.Fatalf("unexpected second snapshot: %#v", snapshot)
 	}
+	expectPresence(t, ctx, c, "p1", "p2")
 	for _, raw := range []string{
 		`{"type":"message.send","text":"hello","extra":"discard"}`,
 		`{"type":`,
@@ -80,12 +81,26 @@ func TestRoomWebSocket(t *testing.T) {
 		expectMessage(t, ctx, peer, text)
 		expectMessage(t, ctx, c, text)
 	}
+	peer.CloseNow()
+	expectPresence(t, ctx, c, "p1")
 	c.CloseRead(ctx)
 	if err := c.Ping(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Close(websocket.StatusNormalClosure, ""); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// verify the remaining client sees joins and departures
+func expectPresence(t *testing.T, ctx context.Context, c *websocket.Conn, ids ...string) {
+	t.Helper()
+	var event presenceEvent
+	if err := wsjson.Read(ctx, c, &event); err != nil {
+		t.Fatalf("waiting for presence %v: %v", ids, err)
+	}
+	if event.Type != "presence.changed" || !slices.Equal(event.Participants, ids) {
+		t.Fatalf("got %+v, want presence for %v", event, ids)
 	}
 }
 

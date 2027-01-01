@@ -3,8 +3,9 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
-	"github.com/coder/websocket"
 	"net/http"
+
+	"github.com/coder/websocket"
 )
 
 // register a socket and forward validated messages to its room
@@ -26,9 +27,8 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 
 	defer conn.CloseNow()
 
-	connCtx, connCancel := context.WithCancel(r.Context())
-	defer connCancel()
-
+	connCtx, cancelConn := context.WithCancel(r.Context())
+	defer cancelConn()
 
 	c := &client{conn: conn, outbox: make(chan []byte, 32)}
 
@@ -40,7 +40,7 @@ func (s *roomStore) websocket(w http.ResponseWriter, r *http.Request) {
 
 	go func() {
 		// wake the reader if the writer exits first
-		defer connCancel()
+		defer cancelConn()
 		c.writeLoop(connCtx)
 	}()
 
