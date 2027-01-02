@@ -4,9 +4,9 @@ Phases 0 through 2 complete. Phase 3 is in progress. The server defaults to 127.
 
 ## Phase 3 in progress
 
-The React and TypeScript client in `frontend/` is a static lobby. Vite, strict TypeScript, CSS and the development proxy remain configured. Commit `52a4ce9` preserves the previous working two-tab demo as a reference.
+The React lobby validates the room name, tracks loading and errors, and posts to `/rooms`. React Router opens `/room/:id` after creation. In Chrome, two submissions of the same trimmed name created distinct rooms. Both navigated without a document reload, displayed the correct ID after refresh and linked back to the lobby. The TypeScript and Vite build passed.
 
-Next, let the learner control the room name input with React state and reject blank names. Then add typed room creation, loading and error handling, joining by URL, WebSocket presence and cleanup. Follow with licensed local audio, playback controls, clock estimation, late joins and drift measurements.
+Next, fetch the room by ID in RoomPage and handle loading, missing rooms and cleanup. Then add WebSocket presence, licensed local audio, playback controls, clock estimation, late joins and drift measurements.
 
 ## Initial server verification
 

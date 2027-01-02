@@ -1,3 +1,7 @@
+import { Route, Routes } from 'react-router-dom'
+import { Lobby } from './pages/Lobby'
+import { RoomPage } from './pages/RoomPage'
+
 export function App() {
   return (
     <main>
@@ -9,14 +13,10 @@ export function App() {
         <div className="sleeve" aria-hidden="true">
           <div className="record" />
         </div>
-        <section>
-          <h1>Start a room</h1>
-          <p>Choose a name for your listening room.</p>
-          <label htmlFor="name">Room name</label>
-          <input id="name" name="name" placeholder="Late night radio" maxLength={80} />
-          {/* enable room creation once the form is connected */}
-          <button disabled>Create room →</button>
-        </section>
+        <Routes>
+          <Route path="/" element={<Lobby />} />
+          <Route path="/room/:id" element={<RoomPage />} />
+        </Routes>
       </article>
     </main>
   )
